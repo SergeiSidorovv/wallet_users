@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import settings
+from .config import settings
 
 engine = create_async_engine(url=settings.database_url_asyncpg)
 
@@ -16,7 +16,3 @@ Base = declarative_base()
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
-
-
-
-
