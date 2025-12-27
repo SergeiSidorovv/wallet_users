@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends
+from fastapi import Depends
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -17,6 +17,12 @@ router = APIRouter()
 
 @router.get("/api/v1/wallets/{wallet_uuid}", response_model=WalletResponse)
 async def get_balance(wallet_uuid: UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Get wallet balance
+    param wallet_uuid: UUID users wallet
+    param db: Session for database
+    return: Information about wallet
+    """
     result = await db.execute(select(Wallet).where(Wallet.id == wallet_uuid))
     wallet = result.scalar_one_or_none()
 
@@ -30,6 +36,13 @@ async def get_balance(wallet_uuid: UUID, db: AsyncSession = Depends(get_db)):
 async def wallet_operation(
     wallet_uuid: UUID, operation: WalletOperation, db: AsyncSession = Depends(get_db)
 ):
+    """
+    Change wallet balance
+    param wallet_uuid: UUID users wallet
+    param operation: Operation with the wallet
+    param db: Session for database
+    return: Information about wallet after operation
+    """
     async with db.begin():
         wallet = await operate_wallet(
             db, wallet_uuid, operation.operation_type, operation.amount
@@ -38,14 +51,24 @@ async def wallet_operation(
     return WalletResponse(wallet_uuid=wallet.id, balance=wallet.balance)
 
 
-async def operate_wallet(session: AsyncSession, wallet_id, operation_type, amount):
+async def operate_wallet(
+    session: AsyncSession, wallet_uuid: UUID, operation_type: str, amount: int
+) -> Wallet:
+    """
+    Change wallet balance
+    param wallet_uuid: UUID users wallet
+    param operation_type: Name type of the operation with the wallet
+    param amount: Amount of the operation
+    param db: Session for database
+    return: The wallet object in which the change was made
+    """
     result = await session.execute(
-        select(Wallet).where(Wallet.id == wallet_id).with_for_update()
+        select(Wallet).where(Wallet.id == wallet_uuid).with_for_update()
     )
     wallet = result.scalar_one_or_none()
 
     if wallet is None:
-        wallet = Wallet(id=wallet_id, balance=0)
+        wallet = Wallet(id=wallet_uuid, balance=0)
         session.add(wallet)
         await session.flush()
 
