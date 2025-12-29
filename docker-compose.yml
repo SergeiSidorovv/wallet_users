@@ -24,5 +24,18 @@ services:
     ports:
       - "8000:8000"
 
+  tests:
+    build: .
+    container_name: wallet_tests
+    env_file:
+      - .env
+    depends_on:
+      - db
+    command: >
+      sh -c "alembic upgrade head &&
+             pytest -v"
+    profiles:
+      - test
+
 volumes:
   postgres_data:
